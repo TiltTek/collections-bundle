@@ -6,6 +6,40 @@ All notable changes to `tilttek/collections-bundle` will be documented in this f
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.3.0-alpha - 2026-12-22
+
+### Changed
+
+- The `foil` columns of `tilttek_collections_copy` and `tilttek_collections_completion`, false by default, `foil` in
+  the primary key of the completions, and the table `tilttek_collections_loot`: generate the migration with
+  `doctrine:migrations:diff`. `DbalCopyStore::consume()`, for the sets redone at levels of `tilttek/collections`.
+
+- The development requirements accept `tilttek/exchange` 0.3, the minor version of its main branch, as well as 0.2.
+- The development requirements take `tilttek/exchange` 0.4, the minor version published on 2026-12-15, and no earlier
+  one.
+- The development requirements take `tilttek/dice-bundle` 0.3, the minor version published on 2026-12-18, and no earlier
+  one.
+- The album has a budget of queries in the tests: two, whatever the number of copies. The development requirements
+  take `phil/dev-tools` 0.9, which counts them.
+
+### Added
+
+- The loot of the activity: `loot` in the configuration — `enabled`, `rules` with `verb`, `chance` in ten-thousandths,
+  `sets` and `weights`, `daily_cap`, `salt`, `projection` —, `ActivityLoot` and `LootProjection` tagged for
+  `tilttek/activity-bundle`, `DbalLootStore` and `InMemoryLootStore`; the privacy module exports and erases the
+  drops.
+- `levels`, `foil_rewards` and `version` of a set and `foil_chance` of a pack in the configured catalog.
+
+### Security
+
+- The keys leave `tilttek_collections_copy` for the new table `tilttek_collections_claim`, exported to and erased with
+  the member each gave a copy to, never shown to the one who holds the copy after a trade. The migration
+  `doctrine:migrations:diff` generates needs one statement added to carry the keys over: see the database page.
+  Requires `tilttek/collections` 0.4.
+- Refuses `twig/twig` before 3.32.1 when installed: the security release of Twig of 2026-12-21 fixes the advisories on
+  the earlier versions, which are no longer accepted. The advisories fixed: `CVE-2026-156287` (high), `CVE-2026-156288`,
+  `CVE-2026-156285` and `CVE-2026-156286`.
+
 ## 0.2.3-alpha - 2026-11-29
 
 ### Security
@@ -42,9 +76,9 @@ Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) princi
 
 ### Fixed
 
-- `CollectionsPrivacy` implements `Phil\PrivacyBundle\Application\Contract\PersonalDataExporter` and `PersonalDataEraser`,
-  the interfaces `phil/privacy-bundle` exposes, and the bundle registers it when they exist: the export and the
-  erasure of a member now reach it.
+- `CollectionsPrivacy` implements `Phil\PrivacyBundle\Application\Contract\PersonalDataExporter` and
+  `PersonalDataEraser`, the interfaces `phil/privacy-bundle` exposes, and the bundle registers it when they exist: the
+  export and the erasure of a member now reach it.
 
 ## 0.1.0-alpha - 2026-11-11
 
@@ -58,11 +92,11 @@ Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) princi
   stores on DBAL, a copy reassigned by an update that names its owner.
 - `DbalCatalog`: the catalog in `tilttek_collections_definition`, each definition as JSON in the order it was first
   defined, the whole catalog checked before a definition is written or removed.
-- `TilttekCollectionsBundle`: the `tilttek_collections` configuration — store, connection, timezone, locale, catalog
-  in configuration or in the database (not both), rarities, items, sets and packs by code with their keys kept as
-  written, the item of the day (enabled, verbs, a secret salt of 32 bytes or more or one derived from `kernel.secret`, sets,
-  fixed and computed dates, projection), translation domain
-  and member kind —, and the privacy module when `phil/privacy-bundle` is installed.
+- `TilttekCollectionsBundle`: the `tilttek_collections` configuration — store, connection, timezone, locale, catalog in
+  configuration or in the database (not both), rarities, items, sets and packs by code with their keys kept as written,
+  the item of the day (enabled, verbs, a secret salt of 32 bytes or more or one derived from `kernel.secret`, sets,
+  fixed and computed dates, projection), translation domain and member kind —, and the privacy module when
+  `phil/privacy-bundle` is installed.
 - `CollectionsServices`: the five stores on DBAL or in memory, the catalog checked when the container is compiled or
   read from the database, the timezone and every date checked too, `Collections`, `Packs` with secure seeds,
   `DiceShelf`, `DailyCalendar`, `Daily`, `MemberData`, the projection tagged for `tilttek/activity-bundle` when the item

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e7fe30ba6f4184b510048047d0efde48d369b4efa85cc9b761d8cd65b43421b4 -->
+<!-- phil-dev source-sha256=1c496c4bdcaa045ea41193bb1f816c2e9f04d62854c6b8043267b3356e37324a -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,50 @@
 Tous les changements notables de `tilttek/collections-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.0-alpha - 2026-12-22
+
+### Modifié
+
+- Les colonnes `foil` de `tilttek_collections_copy` et de `tilttek_collections_completion`, fausses par défaut, `foil`
+  dans la clé primaire des complétions, et la table `tilttek_collections_loot` : générez la migration par
+  `doctrine:migrations:diff`. `DbalCopyStore::consume()`, pour les ensembles refaits à niveaux de
+  `tilttek/collections`.
+
+- Les dépendances de développement acceptent `tilttek/exchange` 0.3, la version mineure de sa branche principale, en
+  plus de la 0.2.
+- Les dépendances de développement prennent `tilttek/exchange` 0.4, la version mineure publiée le 2026-12-15, et aucune
+  plus ancienne.
+- Les dépendances de développement prennent `tilttek/dice-bundle` 0.3, la version mineure publiée le 2026-12-18, et
+  aucune plus ancienne.
+- L'album a un budget de requêtes dans les tests : deux, quel que soit le nombre d'exemplaires. Les exigences de
+  développement prennent `phil/dev-tools` 0.9, qui les compte.
+
+### Ajouté
+
+- Le butin de l'activité : `loot` dans la configuration — `enabled`, `rules` avec `verb`, `chance` en dix-millièmes,
+  `sets` et `weights`, `daily_cap`, `salt`, `projection` —, `ActivityLoot` et `LootProjection` étiquetées pour
+  `tilttek/activity-bundle`, `DbalLootStore` et `InMemoryLootStore` ; le module de vie privée exporte et efface les
+  objets tombés.
+- `levels`, `foil_rewards` et `version` d'un ensemble et `foil_chance` d'un paquet dans le catalogue configuré.
+
+### Sécurité
+
+- Les clés quittent `tilttek_collections_copy` pour la nouvelle table `tilttek_collections_claim`, exportées et effacées
+  avec le membre à qui chacune a donné un exemplaire, jamais montrées à qui détient l'exemplaire après un échange. La
+  migration que génère `doctrine:migrations:diff` demande une instruction de plus pour reporter les clés : voir la page
+  sur la base de données. Exige `tilttek/collections` 0.4.
+- Refuse `twig/twig` avant la 3.32.1 quand il est installé : la version de sécurité de Twig du 2026-12-21 corrige les
+  avis sur les versions antérieures, qui ne sont plus acceptées. Les avis corrigés : `CVE-2026-156287` (élevé),
+  `CVE-2026-156288`, `CVE-2026-156285` et `CVE-2026-156286`.
+
+## 0.2.3-alpha - 2026-11-29
+
+### Sécurité
+
+- `CollectionsInventory` porte l'étiquette `tilttek_exchange.connection` avec la connexion des exemplaires, nulle avec
+  `store: memory`, afin que `tilttek/exchange-bundle` refuse de compiler un conteneur où les échanges déplaceraient les
+  exemplaires et les points sur deux connexions.
 
 ## 0.2.2-alpha - 2026-11-25
 

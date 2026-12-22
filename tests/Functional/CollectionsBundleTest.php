@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use LogicException;
 use Override;
+use Phil\DevTools\Testing\QueryBudget;
 use Phil\PrivacyBundle\Application\SubjectErasure;
 use Phil\PrivacyBundle\Application\SubjectExport;
 use Phil\PrivacyBundle\Domain\Subject\DataSubject;
@@ -42,6 +43,8 @@ use Twig\Environment;
 #[CoversClass(TilttekCollectionsBundle::class)]
 final class CollectionsBundleTest extends KernelTestCase
 {
+    use QueryBudget;
+
     #[Override]
     protected static function getKernelClass(): string
     {
@@ -59,7 +62,7 @@ final class CollectionsBundleTest extends KernelTestCase
         $entityManager = $this->service('doctrine.orm.entity_manager', EntityManagerInterface::class);
         $schema = new SchemaTool($entityManager)->getSchemaFromMetadata([]);
 
-        foreach ([CollectionsTables::COPIES, CollectionsTables::COMPLETIONS, CollectionsTables::OPENINGS, CollectionsTables::CHOICES, CollectionsTables::DAILY, CollectionsTables::DEFINITIONS] as $table) {
+        foreach ([CollectionsTables::COPIES, CollectionsTables::CLAIMS, CollectionsTables::COMPLETIONS, CollectionsTables::OPENINGS, CollectionsTables::CHOICES, CollectionsTables::DAILY, CollectionsTables::DEFINITIONS] as $table) {
             self::assertTrue($schema->hasTable($table));
         }
 
@@ -106,6 +109,21 @@ final class CollectionsBundleTest extends KernelTestCase
         self::assertStringContainsString('<td>25 %</td>', $odds);
     }
 
+    public function testTheAlbumReadsAFixedNumberOfQueries(): void
+    {
+        $collections = $this->service(Collections::class, Collections::class);
+        $member = ResourceReference::of('member', '1');
+
+        foreach (['pirate', 'deckhand', 'pirate', 'pirate'] as $copy => $item) {
+            $collections->grant($member, $item, Source::Gift, 'gift:'.$copy);
+        }
+
+        $twig = $this->service('twig', Environment::class);
+        $album = $this->assertQueryBudget(2, static fn (): string => $twig->render('@TilttekCollections/album.html.twig', ['album' => $collections->album($member)]));
+
+        self::assertStringContainsString('+2 double(s)', $album);
+    }
+
     public function testAPackIsOpenedAndChecked(): void
     {
         $packs = $this->service(Packs::class, Packs::class);
@@ -143,9 +161,9 @@ final class CollectionsBundleTest extends KernelTestCase
         $collections->welcome(ResourceReference::of('member', '8'), 'welcome:8');
 
         $export = $this->service(SubjectExport::class, SubjectExport::class)->export(DataSubject::fromString('7'));
-        $copies = $export['tilttek_collections']['copies'] ?? null;
-        self::assertIsArray($copies);
-        self::assertSame(['welcome:7#ember#ember-d6'], array_column($copies, 'key'));
+        $claims = $export['tilttek_collections']['claims'] ?? null;
+        self::assertIsArray($claims);
+        self::assertSame(['welcome:7#ember#ember-d6'], array_column($claims, 'key'));
 
         $this->service(SubjectErasure::class, SubjectErasure::class)->erase(DataSubject::fromString('7'));
         self::assertSame([], $collections->copiesOf(ResourceReference::of('member', '7')));

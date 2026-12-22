@@ -26,28 +26,29 @@
         "psr/event-dispatcher": "^1.0",
         "symfony/config": "^8.2",
         "symfony/dependency-injection": "^8.2",
-        "tilttek/collections": "^0.2@dev"
+        "tilttek/collections": "^0.4@dev"
     },
     "require-dev": {
         "doctrine/doctrine-bundle": "^3.4",
         "doctrine/orm": "^3.8",
+        "phil/dev-tools": "^0.9@alpha",
         "phpunit/phpunit": "^13.4",
         "symfony/clock": "^8.2",
         "symfony/console": "^8.2",
         "symfony/event-dispatcher": "^8.2",
         "symfony/framework-bundle": "^8.2",
-        "symfony/http-kernel": "^8.2",
+        "symfony/http-kernel": "^8.2.2",
         "symfony/translation": "^8.2",
         "symfony/twig-bundle": "^8.2",
         "symfony/yaml": "^8.2",
         "tilttek/activity": "^0.1@dev",
         "tilttek/activity-bundle": "^0.2@dev",
-        "tilttek/dice-bundle": "^0.2@dev",
-        "tilttek/exchange": "^0.2@dev",
-        "twig/twig": "^3.31.1"
+        "tilttek/dice-bundle": "^0.3@dev",
+        "tilttek/exchange": "^0.4@dev",
+        "twig/twig": "^3.32.1"
     },
     "conflict": {
-        "twig/twig": "<3.31.1"
+        "twig/twig": "<3.32.1"
     },
     "suggest": {
         "doctrine/orm": "To add the collections' tables to the schema the ORM generates, and so to the migrations",
@@ -74,7 +75,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.2.x-dev"
+            "dev-main": "0.3.x-dev"
         }
     }
 }
