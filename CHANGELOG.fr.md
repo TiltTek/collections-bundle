@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=1c496c4bdcaa045ea41193bb1f816c2e9f04d62854c6b8043267b3356e37324a -->
+<!-- phil-dev source-sha256=142254b42974e97e3127b378ed06eb4cc9a033339c6bc893b2e59bed27def05a -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,34 @@
 Tous les changements notables de `tilttek/collections-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.1-alpha - 2026-12-26
+
+### Modifié
+
+- Les sels omis sont dérivés de `kernel.secret` par HKDF, une clé par tirage : les jours du calendrier qui n'ont pas été
+  générés à l'avance tirent d'autres objets, le butin tire autrement et son `commitment()` change. Pour garder le
+  calendrier que vous avez annoncé, lancez `tilttek:collections:daily` avant la mise à jour. `verify()` prend l'ancien
+  sel en deuxième argument pour les objets tombés auparavant : donnez-le sur le serveur seulement, jamais aux membres. Un
+  `APP_SECRET` vide est refusé dès qu'un sel dérivé est nécessaire. `CollectionsServices::DERIVED_SALT` et
+  `DERIVED_LOOT_SALT` sont retirées.
+- Exige `tilttek/collections` 0.4.1 : avec une version antérieure, un jour dont l'objet change arrête la projection.
+
+### Corrigé
+
+- `daily.salt` et `loot.salt` acceptent une variable d'environnement, `%env(COLLECTIONS_LOOT_SALT)%`, comme la
+  documentation le conseillait : le conteneur refusait de se compiler. Une variable vide, ou de moins de 32 octets, est
+  refusée au premier tirage, avec un message qui nomme l'option.
+
+### Sécurité
+
+- **Si vous avez révélé le sel du butin sans avoir donné de `salt` dans la configuration, changez `APP_SECRET`
+  maintenant.** Ce sel était une étiquette suivie de `kernel.secret` en clair, et la documentation demandait de le
+  publier à la fin d'une saison : qui l'a lu peut forger ce que Symfony signe avec ce secret, comme des adresses signées
+  et des témoins « se souvenir de moi ». Ne révélez jamais un tel sel par la suite. Si vous n'avez publié que son
+  engagement, changez `APP_SECRET` s'il est court ou facile à deviner : il peut être cherché hors ligne.
+- Refuse `tilttek/dice-bundle` avant la 0.4 quand il est installé : la 0.4.0-alpha est sa dernière version de sécurité,
+  et les versions antérieures ne sont plus acceptées.
 
 ## 0.3.0-alpha - 2026-12-22
 

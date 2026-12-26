@@ -6,6 +6,33 @@ All notable changes to `tilttek/collections-bundle` will be documented in this f
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.3.1-alpha - 2026-12-26
+
+### Changed
+
+- The salts left out are derived from `kernel.secret` by HKDF, one key per draw: the days of the calendar that were not
+  generated ahead draw other items, the loot draws otherwise and its `commitment()` changes. To keep the calendar you
+  announced, run `tilttek:collections:daily` before updating. `verify()` takes the former salt as its second argument for
+  the drops made before: give it on the server only, never to the members. An empty `APP_SECRET` is refused once a
+  derived salt is needed. `CollectionsServices::DERIVED_SALT` and `DERIVED_LOOT_SALT` are removed.
+- Requires `tilttek/collections` 0.4.1: with an earlier version, a day whose item changes stops the projection.
+
+### Fixed
+
+- `daily.salt` and `loot.salt` accept an environment variable, `%env(COLLECTIONS_LOOT_SALT)%`, as the documentation
+  advised: the container refused to compile. An empty variable, or one shorter than 32 bytes, is refused at the first
+  draw, with a message that names the option.
+
+### Security
+
+- **If you revealed the loot's salt without having given a `salt` in the configuration, change `APP_SECRET` now.** That
+  salt was a label followed by `kernel.secret` in clear, and the documentation asked to publish it at the end of a
+  season: whoever read it can forge what Symfony signs with that secret, such as signed URLs and remember-me cookies.
+  Never reveal such a salt afterwards. If you published only its commitment, change `APP_SECRET` when it is short or easy
+  to guess: it can be searched for offline.
+- Refuses `tilttek/dice-bundle` before 0.4 when installed: 0.4.0-alpha is its latest security release, and earlier
+  versions are no longer accepted.
+
 ## 0.3.0-alpha - 2026-12-22
 
 ### Changed

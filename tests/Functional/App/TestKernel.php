@@ -24,6 +24,9 @@ final class TestKernel extends Kernel
 {
     use MicroKernelTrait;
 
+    /** The environment whose salts come from environment variables. */
+    public const string ENV_SALTS = 'env_salts';
+
     #[Override]
     public function getProjectDir(): string
     {
@@ -61,11 +64,16 @@ final class TestKernel extends Kernel
                 'crew' => ['name' => ['en' => 'The crew', 'fr' => "L'équipage"], 'rewards' => [['kind' => 'points', 'code' => 'xp', 'amount' => 50]]],
                 'ember' => ['name' => 'Ember dice', 'kind' => 'base'],
             ],
+            'loot' => ['enabled' => true, 'rules' => [['verb' => 'page.shared', 'chance' => 10_000, 'sets' => ['crew']]]],
             'packs' => ['booster' => ['name' => 'Booster', 'size' => 2, 'sets' => ['crew']]],
             'daily' => ['enabled' => true, 'verbs' => ['page.viewed'], 'sets' => ['crew'], ...(class_exists(Almanac::class)
                 ? ['dates' => ['11-07' => 'pirate'], 'computed' => [['rule' => 'easter', 'item' => 'deckhand']]]
                 : ['dates' => ['11-07' => 'pirate', '2027-03-28' => 'deckhand']])],
         ]);
+
+        if (self::ENV_SALTS === $this->environment) {
+            $container->extension('tilttek_collections', ['daily' => ['salt' => '%env(COLLECTIONS_DAILY_SALT)%'], 'loot' => ['salt' => '%env(COLLECTIONS_LOOT_SALT)%']]);
+        }
 
         $container->services()->set('clock', MockClock::class)->args(['2026-11-07 15:00:00 UTC'])->public();
         $container->services()->set(Recorder::class)->public()

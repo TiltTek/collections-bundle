@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tilttek\CollectionsBundle\Tests\Functional;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use LogicException;
@@ -15,6 +16,7 @@ use Phil\PrivacyBundle\Application\SubjectExport;
 use Phil\PrivacyBundle\Domain\Subject\DataSubject;
 use Phil\Resource\ResourceReference;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -22,12 +24,19 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Tilttek\Activity\Activity;
 use Tilttek\Activity\Journal;
+use Tilttek\Collections\CatalogProvider;
 use Tilttek\Collections\Collections;
 use Tilttek\Collections\Copy;
 use Tilttek\Collections\Daily\Daily;
+use Tilttek\Collections\Daily\DailyCalendar;
+use Tilttek\Collections\Daily\InMemoryDailyStore;
+use Tilttek\Collections\Exception\InvalidCollection;
+use Tilttek\Collections\Loot\ActivityLoot;
 use Tilttek\Collections\Pack\Packs;
 use Tilttek\Collections\Source;
+use Tilttek\CollectionsBundle\Infrastructure\DependencyInjection\DerivedSalt;
 use Tilttek\CollectionsBundle\Infrastructure\Doctrine\CollectionsTables;
+use Tilttek\CollectionsBundle\Infrastructure\Doctrine\DbalDailyStore;
 use Tilttek\CollectionsBundle\Tests\Functional\App\Recorder;
 use Tilttek\CollectionsBundle\Tests\Functional\App\TestKernel;
 use Tilttek\CollectionsBundle\TilttekCollectionsBundle;
@@ -69,6 +78,49 @@ final class CollectionsBundleTest extends KernelTestCase
         foreach ($schema->toSql($entityManager->getConnection()->getDatabasePlatform()) as $sql) {
             $entityManager->getConnection()->executeStatement($sql);
         }
+    }
+
+    protected function tearDown(): void
+    {
+        unset($_SERVER['COLLECTIONS_DAILY_SALT'], $_SERVER['COLLECTIONS_LOOT_SALT']);
+        parent::tearDown();
+    }
+
+    public function testTheSaltsLeftOutDoNotGiveTheSecretAway(): void
+    {
+        self::assertSame(hash('sha256', DerivedSalt::of('test', DerivedSalt::LOOT)), $this->service(ActivityLoot::class, ActivityLoot::class)->commitment());
+
+        $connection = $this->service('doctrine.orm.entity_manager', EntityManagerInterface::class)->getConnection();
+        $calendar = new DailyCalendar($this->service(CatalogProvider::class, CatalogProvider::class), new DbalDailyStore($connection), new DateTimeZone('America/Toronto'), DerivedSalt::of('test', DerivedSalt::DAILY), sets: ['crew']);
+        $days = array_map(static fn (int $day): string => \sprintf('2026-12-%02d', $day), range(1, 28));
+        self::assertEquals(array_map($calendar->compute(...), $days), array_map($this->service(DailyCalendar::class, DailyCalendar::class)->compute(...), $days));
+    }
+
+    public function testTheSaltsComeFromEnvironmentVariables(): void
+    {
+        $this->bootWithSalts(str_repeat('d', 32), str_repeat('l', 32));
+
+        self::assertSame(hash('sha256', str_repeat('l', 32)), $this->service(ActivityLoot::class, ActivityLoot::class)->commitment());
+        $calendar = new DailyCalendar($this->service(CatalogProvider::class, CatalogProvider::class), new InMemoryDailyStore(), new DateTimeZone('America/Toronto'), str_repeat('d', 32), sets: ['crew']);
+        $days = array_map(static fn (int $day): string => \sprintf('2026-12-%02d', $day), range(1, 28));
+        self::assertEquals(array_map($calendar->compute(...), $days), array_map($this->service(DailyCalendar::class, DailyCalendar::class)->compute(...), $days));
+    }
+
+    /**
+     * @param class-string $service
+     */
+    #[TestWith([DailyCalendar::class, '', 'The salt of "tilttek_collections.daily" is empty'])]
+    #[TestWith([DailyCalendar::class, 'ddddddddddddddddddddddddddddddd', 'The salt of "tilttek_collections.daily" is too short'])]
+    #[TestWith([ActivityLoot::class, '', 'The salt of "tilttek_collections.loot" is empty'])]
+    #[TestWith([ActivityLoot::class, 'lllllllllllllllllllllllllllllll', 'The salt of "tilttek_collections.loot" is too short'])]
+    public function testAWrongSaltOfAnEnvironmentVariableIsRefusedAtItsFirstUse(string $service, string $salt, string $message): void
+    {
+        $this->bootWithSalts($salt, $salt);
+
+        $this->expectException(InvalidCollection::class);
+        $this->expectExceptionMessageIsOrContains($message);
+
+        self::getContainer()->get($service);
     }
 
     public function testTheActivityGivesTheItemOfTheDayAndCompletesASet(): void
@@ -168,6 +220,14 @@ final class CollectionsBundleTest extends KernelTestCase
         $this->service(SubjectErasure::class, SubjectErasure::class)->erase(DataSubject::fromString('7'));
         self::assertSame([], $collections->copiesOf(ResourceReference::of('member', '7')));
         self::assertCount(1, $collections->copiesOf(ResourceReference::of('member', '8')));
+    }
+
+    private function bootWithSalts(string $daily, string $loot): void
+    {
+        self::ensureKernelShutdown();
+        $_SERVER['COLLECTIONS_DAILY_SALT'] = $daily;
+        $_SERVER['COLLECTIONS_LOOT_SALT'] = $loot;
+        self::bootKernel(['environment' => TestKernel::ENV_SALTS]);
     }
 
     /**
