@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=87a46d720cbe4fb05335cb893ea2a407d84e36e32c6d543d802e4f2d1e3bf480 -->
+<!-- phil-dev source-sha256=2de983c7ea2a9b266db6d8d35b4e2c5759940eeb70cf5e183ae0ecab468b221d -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,19 @@
 Tous les changements notables de `tilttek/collections-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.4.1-alpha - 2027-01-01
+
+### Sécurité
+
+- Refuse `tilttek/activity-bundle` avant la 0.3.1-alpha quand il est installé, dont l'export d'un membre pouvait perdre
+  ses dernières entrées ; les versions antérieures ne sont plus acceptées.
+
+### Modifié
+
+- Accepte `tilttek/collections` 0.5, la version mineure qu'ouvre sa branche principale, ainsi que 0.4.1.
+- Les dépendances de développement acceptent `tilttek/activity` 0.2, la version mineure qu'ouvre sa branche
+  principale, ainsi que 0.1.
 
 ## 0.4.0-alpha - 2026-12-29
 
